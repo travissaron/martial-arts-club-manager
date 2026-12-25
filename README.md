@@ -14,3 +14,20 @@ Part of the **DoGymPortal** ecosystem, released under the **MIT License**.
 ./run-local.sh
 ```
 Then visit `http://localhost:8080/portal/setup` to create the Head Instructor account.
+
+## Exporting & Importing Data (Governing Body / Federation Sync)
+
+All club records are stored in a standard SQLite database (`portal/data/club.sqlite`). You can export or import CSVs directly using the `sqlite3` CLI (or download a full database snapshot from **Admin → Club Settings & Updates**):
+
+```bash
+# 1. Always back up first
+sqlite3 portal/data/club.sqlite ".backup 'backups/pre-sync.sqlite'"
+
+# 2. Export members, rank certifications, or bout/training logs to CSV
+sqlite3 -header -csv portal/data/club.sqlite "SELECT id, name, email, belt_rank, created_at FROM users;" > members.csv
+sqlite3 -header -csv portal/data/club.sqlite "SELECT * FROM grade_certifications;" > gradings.csv
+sqlite3 -header -csv portal/data/club.sqlite "SELECT * FROM training_logs;" > training_logs.csv
+
+# 3. Import an external association CSV into a staging table for reconciliation
+sqlite3 portal/data/club.sqlite ".mode csv" ".import federation_roster.csv staging_federation"
+```
