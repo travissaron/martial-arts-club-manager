@@ -223,7 +223,7 @@ if ($path === '/kiosk') {
                     }
                     rate_limit_clear('kiosk_pin', 'member_' . $uid);
                 }
-                $spec = $_POST['session_spec'] ?? 'Dojo Mat Session|Teens & Senior Technical Judo|90';
+                $spec = $_POST['session_spec'] ?? 'Dojo Mat Session|Core Curriculum & Sparring|90';
                 $parts = explode('|', $spec);
                 $actType = $parts[0] ?? 'Dojo Mat Session';
                 $title = $parts[1] ?? 'Dojo Mat Session';
@@ -237,7 +237,7 @@ if ($path === '/kiosk') {
                 }
 
                 $logId = training_log_add($uid, [
-                    'discipline' => $member['discipline'] ?? 'judo',
+                    'discipline' => $member['discipline'] ?? 'generic',
                     'log_date' => date('Y-m-d'),
                     'activity_type' => $actType,
                     'title' => $fullTitle,
@@ -705,7 +705,7 @@ if ($path === '/profile') {
                 'mon_rank' => trim($_POST['mon_rank'] ?? ''),
                 'rank_credentials' => $credParsed['summary'],
                 'credentials_json' => $credParsed['json'],
-                'discipline' => trim($_POST['discipline'] ?? 'judo'),
+                'discipline' => trim($_POST['discipline'] ?? 'generic'),
                 'discipline_ranks' => !empty($discRanks) ? json_encode($discRanks, JSON_UNESCAPED_UNICODE) : null,
                 'current_weight_kg' => $weightVal,
                 'target_weight_class' => $targetWeightClass !== '' ? $targetWeightClass : null,
@@ -1016,9 +1016,10 @@ if ($path === '/training') {
     exit;
 }
 
-// Fundamentals Menu Page
+// Fundamentals Menu Page (Principles & Etiquette)
 if ($path === '/fundamentals') {
-    render('fundamentals', ['title' => 'Judo Fundamentals', 'user' => $user]);
+    $principles = club_principles_and_etiquette();
+    render('fundamentals', ['title' => 'Principles, Etiquette & Safety', 'user' => $user, 'principles' => $principles]);
     exit;
 }
 
@@ -1315,94 +1316,49 @@ if ($path === '/calendar') {
     exit;
 }
 
-// Gokyo No Waza & Kodokan 67 Throws Library
-if ($path === '/gokyo') {
-    $gokyo = gokyo_no_waza();
-    $progress = user_progress_all((int)$user['id']);
-    render('gokyo', ['title' => 'Gokyo-no-Waza (40 Throws) & Video Markers', 'user' => $user, 'gokyo' => $gokyo, 'progress' => $progress]);
+// Core Techniques Library
+if ($path === '/techniques' || $path === '/gokyo') {
+    $techniques = club_core_techniques_library();
+    render('techniques', ['title' => 'Core Techniques & Stances', 'user' => $user, 'techniques' => $techniques]);
     exit;
 }
 
-// Katame Waza Groundwork Library
-if ($path === '/katame') {
-    $katame = katame_waza_library();
-    $progress = user_progress_all((int)$user['id']);
-    render('katame', ['title' => 'Katame-Waza Groundwork Library', 'user' => $user, 'katame' => $katame, 'progress' => $progress]);
+// Sparring & Conditioning
+if ($path === '/sparring') {
+    $sparring = club_sparring_and_conditioning();
+    render('sparring', ['title' => 'Sparring & Conditioning Guide', 'user' => $user, 'sparring' => $sparring]);
     exit;
 }
 
-// Ne-Waza (Passing Guard & Roll Overs / Turnovers)
-if ($path === '/newaza') {
-    $newaza = newaza_curriculum();
-    render('newaza', ['title' => 'Ne-Waza — Passing Guard & Roll Overs', 'user' => $user, 'newaza' => $newaza]);
-    exit;
-}
-
-// Shimmeisho-no-Waza (UWA Judo, Kodokan 67 less Gokyo, Kodokan 100 less Gokyo)
-if ($path === '/shimmeisho') {
-    $shimmeisho = shimmeisho_and_kodokan_library();
-    render('shimmeisho', ['title' => 'Shimmeisho-no-Waza, Kodokan 67 & Kodokan 100', 'user' => $user, 'shimmeisho' => $shimmeisho]);
-    exit;
-}
-
-// Additional Waza (Renraku-Waza, Kaeshi-Waza, Tachi-to-Ne-Waza, Atemi-Waza & Kyūsho, Kappō)
-if ($path === '/additional-waza') {
-    $additionalWaza = additional_waza_library();
-    $tachiToNewaza = tachi_to_newaza_transitions();
-    $atemiWaza = atemi_waza_library();
-    $kappo = kappo_library();
-    render('additional_waza', [
-        'title' => 'Additional Waza — Renraku, Kaeshi, Transitions, Atemi-Waza & Kappō',
-        'user' => $user,
-        'additionalWaza' => $additionalWaza,
-        'tachiToNewaza' => $tachiToNewaza,
-        'atemiWaza' => $atemiWaza,
-        'kappo' => $kappo,
-    ]);
-    exit;
-}
-
-// Adaptive Judo & Accessibility Hub
+// Adaptive & Accessibility Hub
 if ($path === '/adaptive') {
     $adaptiveDescs = adaptive_descriptions_library();
     render('adaptive', [
-        'title' => 'Adaptive Judo & Accessibility Resources',
+        'title' => 'Adaptive & Inclusive Training Guidelines',
         'user' => $user,
         'adaptiveDescs' => $adaptiveDescs,
     ]);
     exit;
 }
 
-// Historical Forms (Tenjin Shin'yo-ryu, Kappō & Tenshin Shoden Katori Shinto-ryu)
-if ($path === '/historical') {
-    $historical = historical_forms_library();
-    $kappo = kappo_library();
-    render('historical', [
-        'title' => 'Historical Forms — Koryū Lineage & Kappō',
-        'user' => $user,
-        'historical' => $historical,
-        'kappo' => $kappo,
-    ]);
-    exit;
-}
-
 // Refereeing & Coaching Resources
 if ($path === '/officiating' || $path === '/refereeing' || $path === '/coaching') {
-    $resources = officiating_and_coaching_resources();
-    render('officiating', ['title' => 'Refereeing & Coaching Resources', 'user' => $user, 'resources' => $resources]);
+    $resources = club_officiating_and_coaching();
+    render('officiating', ['title' => 'Rules & Coaching Pathway', 'user' => $user, 'resources' => $resources]);
     exit;
 }
 
-// Kata Reference
-if ($path === '/kata') {
-    render('kata', ['title' => 'Kodokan Kata — Formal Forms & 2026 Kagami Biraki', 'user' => $user]);
+// Forms / Kata / Patterns Reference
+if ($path === '/kata' || $path === '/forms') {
+    $forms = club_forms_library();
+    render('kata', ['title' => 'Forms, Kata & Patterns', 'user' => $user, 'forms' => $forms]);
     exit;
 }
 
-// Japanese Terminology Glossary
+// Terminology Glossary
 if ($path === '/terminology') {
     $terms = judo_terminology();
-    render('terminology', ['title' => 'Japanese Terminology & Refereeing Glossary', 'user' => $user, 'terms' => $terms]);
+    render('terminology', ['title' => 'Club Terminology Glossary', 'user' => $user, 'terms' => $terms]);
     exit;
 }
 
@@ -1521,7 +1477,7 @@ if ($path === '/export/profile.json' || preg_match('#^/admin/student/(\d+)/expor
         'schema' => 'xten.martial-arts.passport.v1',
         'exported_at' => now(),
         'portal' => club_setting('club_name'),
-        'discipline' => $target['discipline'] ?? 'judo',
+        'discipline' => $target['discipline'] ?? 'generic',
         'member' => [
             'external_id' => $target['external_id'] ?? ('JTR-' . $target['id']),
             'name' => $target['name'],
@@ -1734,7 +1690,7 @@ if ($path === '/admin/settings') {
         }
 
         if ($act === 'download_backup') {
-            $dbPath = APP_ROOT . '/data/judo.sqlite';
+            $dbPath = APP_ROOT . '/data/club.sqlite';
             if (!is_file($dbPath)) {
                 flash('error', 'Database file not found.');
                 redirect('/admin/settings');
@@ -1773,7 +1729,7 @@ if ($path === '/admin/settings') {
                 $escaped = str_replace("'", "''", $backupFile);
                 db()->exec("VACUUM INTO '$escaped'");
             } catch (Throwable $e) {
-                @copy(APP_ROOT . '/data/judo.sqlite', $backupFile);
+                @copy(APP_ROOT . '/data/club.sqlite', $backupFile);
             }
 
             $zip = new ZipArchive();
